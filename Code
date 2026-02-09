@@ -1,0 +1,59 @@
+
+import pandas as pd
+import os
+
+file_path = "air_quality.csv"
+
+df = pd.read_csv(file_path)
+
+print("\n--- BASIC DATASET INFO ---")
+print("Rows:", df.shape[0])
+print("Columns:", df.shape[1])
+
+print("\n--- COLUMN NAMES ---")
+print(list(df.columns))
+
+print("\n--- DATA TYPES ---")
+print(df.dtypes)
+
+print("\n--- MEMORY USAGE (BEFORE OPTIMIZATION) ---")
+memory_before = df.memory_usage(deep=True).sum() / 1024
+print(f"Total Memory Usage: {memory_before:.2f} KB")
+
+print("\n--- COLUMN-WISE MEMORY USAGE ---")
+print(df.memory_usage(deep=True) / 1024)
+
+print("\n--- MISSING VALUES ---")
+print(df.isnull().sum())
+
+print("\n--- FILE SIZE ON DISK ---")
+file_size = os.path.getsize(file_path) / 1024
+print(f"CSV File Size: {file_size:.2f} KB")
+
+df_optimized = df.copy()
+
+for col in df_optimized.select_dtypes(include=['float64']).columns:
+    df_optimized[col] = df_optimized[col].astype('float32')
+
+for col in df_optimized.select_dtypes(include=['int64']).columns:
+    df_optimized[col] = df_optimized[col].astype('int32')
+
+print("\n--- MEMORY USAGE (AFTER OPTIMIZATION) ---")
+memory_after = df_optimized.memory_usage(deep=True).sum() / 1024
+print(f"Optimized Memory Usage: {memory_after:.2f} KB")
+
+print("\n--- MEMORY SAVED ---")
+print(f"Saved: {memory_before - memory_after:.2f} KB")
+
+print("\n--- AIR QUALITY STATISTICS ---")
+print(df.describe())
+
+print("\n--- AQI CATEGORY COUNT ---")
+if 'AQI' in df.columns:
+    print(pd.cut(
+        df['AQI'],
+        bins=[0,50,100,200,300,500],
+        labels=['Good','Satisfactory','Moderate','Poor','Very Poor']
+    ).value_counts())
+else:
+    print("AQI column not found")
